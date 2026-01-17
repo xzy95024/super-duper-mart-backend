@@ -1,12 +1,12 @@
 package com.xu0.personal1.controller;
 
-import com.xu0.personal1.dao.UserDao;
 import com.xu0.personal1.domain.User;
 import com.xu0.personal1.dto.OrderDetailResponse;
 import com.xu0.personal1.dto.OrderSummaryResponse;
 import com.xu0.personal1.dto.PlaceNewOrderRequest;
 import com.xu0.personal1.exception.ResourceNotFoundException;
 import com.xu0.personal1.service.OrderService;
+import com.xu0.personal1.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -20,11 +20,11 @@ import java.util.Map;
 public class OrderController {
 
     private final OrderService orderService;
-    private final UserDao userDao;
+    private final UserService userService;
 
-    public OrderController(OrderService orderService, UserDao userDao) {
+    public OrderController(OrderService orderService, UserService userService) {
         this.orderService = orderService;
-        this.userDao = userDao;
+        this.userService = userService;
     }
 
     /**
@@ -77,11 +77,9 @@ public class OrderController {
                                            Authentication authentication) {
 
         if (isAdmin(authentication)) {
-
             orderService.adminCancelOrder(id);
             return Map.of("orderId", id, "updated", true, "newStatus", "CANCELED");
         }
-
 
         Long userId = getCurrentUserId(authentication);
         orderService.cancelOrderForUser(userId, id);
@@ -93,19 +91,12 @@ public class OrderController {
                                              Authentication authentication) {
 
         if (!isAdmin(authentication)) {
-
             throw new org.springframework.security.access.AccessDeniedException("Only admin can complete orders.");
         }
 
-
         orderService.adminCompleteOrder(id);
-
         return Map.of("orderId", id, "updated", true, "newStatus", "COMPLETED");
     }
-
-
-
-
 
     // helper
 
@@ -115,7 +106,10 @@ public class OrderController {
         }
 
         String username = authentication.getPrincipal().toString();
-        User user = userDao.findByUsername(username);
+
+
+        User user = userService.requireUserByUsername(username);
+
         if (user == null) {
             throw new ResourceNotFoundException("User not found: " + username);
         }
@@ -129,13 +123,15 @@ public class OrderController {
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 
-
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String, Object> placeNewOrder(@Valid @RequestBody PlaceNewOrderRequest request,
                                              Authentication authentication) {
         String username = authentication.getPrincipal().toString();
-        User user = userDao.findByUsername(username);
+
+
+        User user = userService.requireUserByUsername(username);
+
         if (user == null) {
             throw new ResourceNotFoundException("User not found: " + username);
         }

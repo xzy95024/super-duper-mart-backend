@@ -23,6 +23,7 @@ import java.time.ZoneId;
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class OrderServiceImpl implements OrderService {
 
     private final OrderDao orderDao;

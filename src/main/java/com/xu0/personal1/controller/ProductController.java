@@ -1,7 +1,5 @@
 package com.xu0.personal1.controller;
 
-
-import com.xu0.personal1.dao.UserDao;
 import com.xu0.personal1.domain.User;
 import com.xu0.personal1.dto.ProductCreateRequest;
 import com.xu0.personal1.dto.ProductUpdateRequest;
@@ -10,6 +8,7 @@ import com.xu0.personal1.dto.Views;
 import com.xu0.personal1.exception.ResourceNotFoundException;
 import com.xu0.personal1.service.ProductService;
 import com.xu0.personal1.service.ProductStatsService;
+import com.xu0.personal1.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.json.MappingJacksonValue;
@@ -25,17 +24,16 @@ import java.util.Map;
 public class ProductController {
 
     private final ProductService productService;
-    private final UserDao userDao;
     private final ProductStatsService productStatsService;
+    private final UserService userService;
 
     public ProductController(ProductService productService,
                              ProductStatsService productStatsService,
-                             UserDao userDao) {
+                             UserService userService) {
         this.productService = productService;
         this.productStatsService = productStatsService;
-        this.userDao = userDao;
+        this.userService = userService;
     }
-
 
     // GET /products
     @GetMapping
@@ -101,10 +99,16 @@ public class ProductController {
         return productStatsService.getTopRecentlyPurchased(userId, topN);
     }
 
-
     private Long getCurrentUserId(Authentication authentication) {
+        if (authentication == null || authentication.getPrincipal() == null) {
+            throw new ResourceNotFoundException("Unauthenticated");
+        }
+
         String username = authentication.getPrincipal().toString();
-        User user = userDao.findByUsername(username);
+
+
+        User user = userService.requireUserByUsername(username);
+
         if (user == null) throw new ResourceNotFoundException("User not found: " + username);
         return user.getUserId();
     }
@@ -132,5 +136,4 @@ public class ProductController {
         wrapper.setSerializationView(Views.Admin.class);
         return wrapper;
     }
-
 }

@@ -1,23 +1,27 @@
 package com.xu0.personal1.dao.impl;
 
+import com.xu0.personal1.dao.AbstractHibernateDao;
 import com.xu0.personal1.dao.OrderItemDao;
 import com.xu0.personal1.domain.OrderItem;
 import com.xu0.personal1.domain.Product;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import org.hibernate.Session;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
 @Repository
-public class OrderItemDaoImpl implements OrderItemDao {
+public class OrderItemDaoImpl extends AbstractHibernateDao<OrderItem> implements OrderItemDao {
 
-    @PersistenceContext
-    private EntityManager em;
+    public OrderItemDaoImpl() {
+        setClazz(OrderItem.class);
+    }
 
     @Override
     public List<OrderItem> findAllByOrderId(Long orderId) {
-        return em.createQuery(
+        Session session = getCurrentSession();
+
+
+        return session.createQuery(
                         "SELECT oi " +
                                 "FROM OrderItem oi " +
                                 "JOIN FETCH oi.product p " +
@@ -29,8 +33,9 @@ public class OrderItemDaoImpl implements OrderItemDao {
 
     @Override
     public List<Product> findTopFrequentlyPurchasedProducts(Long userId, int topN) {
+        Session session = getCurrentSession();
 
-        return em.createQuery(
+        return session.createQuery(
                         "SELECT oi.product " +
                                 "FROM OrderItem oi " +
                                 "JOIN oi.order o " +
@@ -46,8 +51,9 @@ public class OrderItemDaoImpl implements OrderItemDao {
 
     @Override
     public List<Product> findTopRecentlyPurchasedProducts(Long userId, int topN) {
+        Session session = getCurrentSession();
 
-        return em.createQuery(
+        return session.createQuery(
                         "SELECT oi.product " +
                                 "FROM OrderItem oi " +
                                 "JOIN oi.order o " +
@@ -63,7 +69,9 @@ public class OrderItemDaoImpl implements OrderItemDao {
 
     @Override
     public List<Product> findTopMostProfitableProducts(int topN) {
-        return em.createQuery(
+        Session session = getCurrentSession();
+
+        return session.createQuery(
                         "SELECT oi.product " +
                                 "FROM OrderItem oi " +
                                 "JOIN oi.order o " +
@@ -77,7 +85,9 @@ public class OrderItemDaoImpl implements OrderItemDao {
 
     @Override
     public List<Product> findTopMostPopularProducts(int topN) {
-        return em.createQuery(
+        Session session = getCurrentSession();
+
+        return session.createQuery(
                         "SELECT oi.product " +
                                 "FROM OrderItem oi " +
                                 "JOIN oi.order o " +

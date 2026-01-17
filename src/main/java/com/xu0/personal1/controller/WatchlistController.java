@@ -1,9 +1,9 @@
 package com.xu0.personal1.controller;
 
-import com.xu0.personal1.dao.UserDao;
 import com.xu0.personal1.domain.User;
 import com.xu0.personal1.dto.WatchlistProductResponse;
 import com.xu0.personal1.exception.ResourceNotFoundException;
+import com.xu0.personal1.service.UserService;
 import com.xu0.personal1.service.WatchlistService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -17,20 +17,18 @@ import java.util.Map;
 public class WatchlistController {
 
     private final WatchlistService watchlistService;
-    private final UserDao userDao;
+    private final UserService userService;
 
-    public WatchlistController(WatchlistService watchlistService, UserDao userDao) {
+    public WatchlistController(WatchlistService watchlistService, UserService userService) {
         this.watchlistService = watchlistService;
-        this.userDao = userDao;
+        this.userService = userService;
     }
-
 
     @GetMapping("/products/all")
     public List<WatchlistProductResponse> getAllWatchlist(Authentication authentication) {
         Long userId = getCurrentUserId(authentication);
         return watchlistService.getAllWatchlistProducts(userId);
     }
-
 
     @PostMapping("/product/{productId}")
     @ResponseStatus(HttpStatus.CREATED)
@@ -41,7 +39,6 @@ public class WatchlistController {
         return Map.of("added", true, "productId", productId);
     }
 
-
     @DeleteMapping("/product/{productId}")
     public Map<String, Object> removeFromWatchlist(@PathVariable Long productId,
                                                    Authentication authentication) {
@@ -51,8 +48,15 @@ public class WatchlistController {
     }
 
     private Long getCurrentUserId(Authentication authentication) {
+        if (authentication == null || authentication.getPrincipal() == null) {
+            throw new ResourceNotFoundException("Unauthenticated");
+        }
+
         String username = authentication.getPrincipal().toString();
-        User user = userDao.findByUsername(username);
+
+
+        User user = userService.requireUserByUsername(username);
+
         if (user == null) throw new ResourceNotFoundException("User not found: " + username);
         return user.getUserId();
     }

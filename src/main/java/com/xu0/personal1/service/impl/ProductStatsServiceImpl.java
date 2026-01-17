@@ -5,10 +5,12 @@ import com.xu0.personal1.domain.Product;
 import com.xu0.personal1.dto.ProductResponse;
 import com.xu0.personal1.service.ProductStatsService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
+@Transactional(readOnly = true)
 public class ProductStatsServiceImpl implements ProductStatsService {
 
     private final OrderItemDao orderItemDao;

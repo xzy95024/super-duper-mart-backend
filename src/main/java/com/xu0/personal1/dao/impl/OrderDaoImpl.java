@@ -1,86 +1,97 @@
 package com.xu0.personal1.dao.impl;
 
+import com.xu0.personal1.dao.AbstractHibernateDao;
 import com.xu0.personal1.dao.OrderDao;
 import com.xu0.personal1.domain.Order;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
+import org.hibernate.Session;
+import org.springframework.stereotype.Repository;
+
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
-import org.springframework.stereotype.Repository;
-
 import java.util.List;
 
 @Repository
-public class OrderDaoImpl implements OrderDao {
+public class OrderDaoImpl extends AbstractHibernateDao<Order> implements OrderDao {
 
-    @PersistenceContext
-    private EntityManager em;
+    public OrderDaoImpl() {
+        setClazz(Order.class);
+    }
 
     @Override
     public List<Order> findAllByUserId(Long userId) {
+        Session session = getCurrentSession();
 
-        CriteriaBuilder cb = em.getCriteriaBuilder();
-
-
+        CriteriaBuilder cb = session.getCriteriaBuilder();
         CriteriaQuery<Order> cq = cb.createQuery(Order.class);
+        Root<Order> orderRoot = cq.from(Order.class);
 
+        Predicate userPredicate = cb.equal(orderRoot.get("user").get("userId"), userId);
 
-        Root<Order> order = cq.from(Order.class);
-
-
-        Predicate userPredicate =
-                cb.equal(order.get("user").get("userId"), userId);
-
-        cq.select(order)
+        cq.select(orderRoot)
                 .where(userPredicate)
-                .orderBy(cb.desc(order.get("datePlaced")));
+                .orderBy(cb.desc(orderRoot.get("datePlaced")));
 
-        return em.createQuery(cq).getResultList();
+        return session.createQuery(cq).getResultList();
     }
 
     @Override
     public Order findByOrderIdAndUserId(Long orderId, Long userId) {
-        List<Order> list = em.createQuery(
-                        "SELECT o " +
-                                "FROM Order o " +
-                                "WHERE o.orderId = :orderId AND o.user.userId = :userId",
-                        Order.class
-                ).setParameter("orderId", orderId)
-                .setParameter("userId", userId)
-                .getResultList();
 
+        Session session = getCurrentSession();
+
+        CriteriaBuilder cb = session.getCriteriaBuilder();
+        CriteriaQuery<Order> cq = cb.createQuery(Order.class);
+        Root<Order> orderRoot = cq.from(Order.class);
+
+        Predicate p1 = cb.equal(orderRoot.get("orderId"), orderId);
+        Predicate p2 = cb.equal(orderRoot.get("user").get("userId"), userId);
+
+        cq.select(orderRoot).where(cb.and(p1, p2));
+
+        List<Order> list = session.createQuery(cq).getResultList();
         return list.isEmpty() ? null : list.get(0);
     }
 
     @Override
     public void update(Order order) {
-        em.merge(order);
+
+        getCurrentSession().merge(order);
     }
 
     @Override
     public Long save(Order order) {
-        em.persist(order);
-        return order.getOrderId();
+
+        return (Long) getCurrentSession().save(order);
     }
 
     @Override
     public List<Order> findAll() {
-        return em.createQuery(
-                "SELECT o FROM Order o ORDER BY o.datePlaced DESC",
-                Order.class
-        ).getResultList();
+
+        Session session = getCurrentSession();
+
+        CriteriaBuilder cb = session.getCriteriaBuilder();
+        CriteriaQuery<Order> cq = cb.createQuery(Order.class);
+        Root<Order> orderRoot = cq.from(Order.class);
+
+        cq.select(orderRoot).orderBy(cb.desc(orderRoot.get("datePlaced")));
+
+        return session.createQuery(cq).getResultList();
     }
 
     @Override
     public Order findByOrderId(Long orderId) {
-        List<Order> list = em.createQuery(
-                        "SELECT o FROM Order o WHERE o.orderId = :orderId",
-                        Order.class
-                ).setParameter("orderId", orderId)
-                .getResultList();
 
+        Session session = getCurrentSession();
+
+        CriteriaBuilder cb = session.getCriteriaBuilder();
+        CriteriaQuery<Order> cq = cb.createQuery(Order.class);
+        Root<Order> orderRoot = cq.from(Order.class);
+
+        cq.select(orderRoot).where(cb.equal(orderRoot.get("orderId"), orderId));
+
+        List<Order> list = session.createQuery(cq).getResultList();
         return list.isEmpty() ? null : list.get(0);
     }
 }

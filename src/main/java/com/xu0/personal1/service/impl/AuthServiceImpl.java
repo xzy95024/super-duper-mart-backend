@@ -9,8 +9,10 @@ import com.xu0.personal1.exception.InvalidCredentialsException;
 import com.xu0.personal1.service.AuthService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional(readOnly = true)
 public class AuthServiceImpl implements AuthService {
 
     private final UserDao userDao;
